@@ -402,6 +402,13 @@ void main() {
       expect(explained, equals('[RichText:(:Foo)]'));
     });
 
+    testWidgets('skips TITLE tag', (WidgetTester tester) async {
+      const html = '<html><head><title>Bar</title></head>'
+          '<body>Foo</body></html>';
+      final explained = await explain(tester, html);
+      expect(explained, equals('[RichText:(:Foo)]'));
+    });
+
     testWidgets('skips SVG tag', (WidgetTester tester) async {
       const html = '''
 <svg height="100px" width="100px">
@@ -847,6 +854,21 @@ void main() {
           expect(explained, equals('[RichText:(:Foo)]'), reason: html);
         }
       });
+    });
+
+    testWidgets('renders functions in uppercase', (tester) async {
+      const html = '<span style="color: RGB(255, 0, 0)">a</span>'
+          '<span style="color: RGBA(0, 0, 0, 0.5)">b</span>'
+          '<span style="color: HSL(120, 100%, 50%)">c</span>'
+          '<span style="color: HSLA(0, 0%, 0%, 0.5)">d</span>';
+      final explained = await explain(tester, html);
+      expect(
+        explained,
+        equals(
+          '[RichText:(:(#FFFF0000:a)(#80000000:b)'
+          '(#FF00FF00:c)(#80000000:d))]',
+        ),
+      );
     });
 
     testWidgets('ignores currentcolor', (WidgetTester tester) async {

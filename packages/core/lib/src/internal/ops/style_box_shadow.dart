@@ -57,7 +57,7 @@ class StyleBoxShadow {
 
   static List<_CssBoxShadow>? _tryParseShadows(css.Declaration style) {
     final values = style.values;
-    if (values.length == 1 && style.term == kCssBoxShadowNone) {
+    if (values.length == 1 && style.term?.toLowerCase() == kCssBoxShadowNone) {
       return const [];
     }
     if (values.isEmpty || values.last is css.OperatorComma) {
@@ -85,10 +85,11 @@ class StyleBoxShadow {
     CssColor? color;
     var inset = false;
     final lengths = <CssLength>[];
+    var lastLengthIndex = -1;
 
-    for (final expression in expressions) {
+    for (final (i, expression) in expressions.indexed) {
       if (expression is css.LiteralTerm &&
-          expression.valueAsString == kCssBoxShadowInset) {
+          expression.valueAsString.toLowerCase() == kCssBoxShadowInset) {
         if (inset) {
           return null;
         }
@@ -98,7 +99,14 @@ class StyleBoxShadow {
 
       final length = tryParseCssLength(expression);
       if (length != null) {
+        final isSplit = lengths.isNotEmpty && lastLengthIndex != i - 1;
+        if (isSplit ||
+            length.unit == CssLengthUnit.auto ||
+            length.unit == CssLengthUnit.percentage) {
+          return null;
+        }
         lengths.add(length);
+        lastLengthIndex = i;
         continue;
       }
 
